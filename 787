@@ -1,0 +1,557 @@
+<!-- C:\Users\lindi\.gemini\antigravity\scratch\screamer\index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Загрузка...</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050505;
+      color: #e5e5e5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      touch-action: manipulation;
+    }
+
+    /* Стартовый экран-приманка */
+    #bait {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+      background: radial-gradient(circle at center, #141418 0%, #050507 100%);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(255, 255, 255, 0.15);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    .bait-title {
+      font-size: clamp(18px, 4vw, 24px);
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .bait-btn {
+      margin-top: 8px;
+      padding: 14px 32px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #050505;
+      background: #ffffff;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(255, 255, 255, 0.18);
+    }
+
+    /* Сцена скримера */
+    #scare {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    #scare.active {
+      display: flex;
+      animation: strobe 0.08s steps(2, end) infinite;
+    }
+
+    #face-wrap {
+      position: absolute;
+      inset: -8%;
+      width: 116%;
+      height: 116%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: shakeZoom 0.065s linear infinite;
+      will-change: transform, filter;
+    }
+
+    #horror-svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: contrast(1.5) brightness(1.05);
+    }
+
+    /* Надпись ВИКА Ш поверх страшного фона */
+    #scare-text {
+      position: relative;
+      z-index: 20;
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: clamp(56px, 16vw, 180px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1;
+      color: #ff1111;
+      text-shadow:
+        0 0 18px #ff0000,
+        0 0 44px #990000,
+        6px -4px 0 #ffffff,
+        -6px 4px 0 #000000;
+      padding: 0 16px;
+      pointer-events: none;
+      animation: textJitter 0.055s steps(2, end) infinite;
+    }
+
+    #noise-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.34;
+      mix-blend-mode: screen;
+      z-index: 15;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes strobe {
+      0%   { background: #000000; filter: invert(0) contrast(1.55); }
+      50%  { background: #4a0000; filter: invert(0.1) contrast(2.2) saturate(1.9); }
+      100% { background: #140000; filter: invert(1) contrast(2.4); }
+    }
+
+    @keyframes shakeZoom {
+      0%   { transform: translate(0, 0) scale(1.06) rotate(0deg); }
+      20%  { transform: translate(-20px, 14px) scale(1.18) rotate(-2.8deg); }
+      40%  { transform: translate(18px, -18px) scale(1.12) rotate(2.4deg); }
+      60%  { transform: translate(-16px, -12px) scale(1.22) rotate(-2deg); }
+      80%  { transform: translate(22px, 16px) scale(1.15) rotate(2.8deg); }
+      100% { transform: translate(-9px, 7px) scale(1.1) rotate(-1.2deg); }
+    }
+
+    @keyframes textJitter {
+      0%   { transform: translate(-4px, 3px) scale(1.02) skewX(-3deg); color: #ff1111; }
+      33%  { transform: translate(5px, -4px) scale(1.09) skewX(4deg); color: #ffffff; }
+      66%  { transform: translate(-6px, -2px) scale(0.98) skewX(-2deg); color: #ff0000; }
+      100% { transform: translate(4px, 5px) scale(1.06) skewX(3deg); color: #ff2222; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="bait" role="button" tabindex="0" aria-label="Открыть">
+    <div class="spinner"></div>
+    <div class="bait-title">Видео загружается...</div>
+    <button class="bait-btn" type="button">Открыть на весь экран</button>
+  </div>
+
+  <div id="scare" aria-hidden="true">
+    <div id="face-wrap">
+      <svg id="horror-svg" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bgGlow" cx="50%" cy="46%" r="58%">
+            <stop offset="0%" stop-color="#3a0000" />
+            <stop offset="55%" stop-color="#140000" />
+            <stop offset="100%" stop-color="#000000" />
+          </radialGradient>
+          <radialGradient id="skinGrad" cx="50%" cy="44%" r="52%">
+            <stop offset="0%" stop-color="#c9bfb4" />
+            <stop offset="52%" stop-color="#7c736b" />
+            <stop offset="82%" stop-color="#2c2422" />
+            <stop offset="100%" stop-color="#050404" />
+          </radialGradient>
+          <radialGradient id="eyeSocket" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#000000" />
+            <stop offset="68%" stop-color="#090202" />
+            <stop offset="100%" stop-color="#301816" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="iris" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="28%" stop-color="#ff1a1a" />
+            <stop offset="55%" stop-color="#450000" />
+            <stop offset="100%" stop-color="#000000" />
+          </radialGradient>
+          <filter id="grunge" x="-15%" y="-15%" width="130%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <filter id="glowRed" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <rect width="800" height="800" fill="url(#bgGlow)" />
+
+        <g filter="url(#grunge)" opacity="0.95">
+          <path d="M90,790 C60,520 110,160 240,65 C350,-10 470,-10 570,70 C700,175 740,510 710,790 Z" fill="#070505" />
+          <path d="M135,780 C120,560 155,210 265,110 C360,30 455,30 545,115 C655,215 685,550 665,780 Z" fill="#120b0b" />
+        </g>
+
+        <g filter="url(#grunge)">
+          <path d="M215,230 C215,105 310,60 400,60 C490,60 585,105 585,230 C595,355 572,495 520,625 C485,710 445,755 400,755 C355,755 315,710 280,625 C228,495 205,355 215,230 Z" fill="url(#skinGrad)" />
+          <path d="M225,380 Q275,440 248,560" stroke="#180e0e" stroke-width="14" fill="none" opacity="0.7" />
+          <path d="M575,380 Q525,440 552,560" stroke="#180e0e" stroke-width="14" fill="none" opacity="0.7" />
+          <path d="M295,180 Q400,145 505,180" stroke="#221717" stroke-width="9" fill="none" opacity="0.65" />
+          <path d="M310,210 Q400,185 490,210" stroke="#221717" stroke-width="6" fill="none" opacity="0.55" />
+        </g>
+
+        <ellipse cx="305" cy="300" rx="88" ry="74" fill="url(#eyeSocket)" />
+        <ellipse cx="495" cy="300" rx="88" ry="74" fill="url(#eyeSocket)" />
+
+        <g filter="url(#glowRed)">
+          <ellipse cx="305" cy="296" rx="52" ry="38" fill="#d9c6be" />
+          <ellipse cx="495" cy="296" rx="52" ry="38" fill="#d9c6be" />
+          <circle cx="308" cy="296" r="24" fill="url(#iris)" />
+          <circle cx="492" cy="296" r="24" fill="url(#iris)" />
+          <circle cx="308" cy="296" r="7" fill="#000000" />
+          <circle cx="492" cy="296" r="7" fill="#000000" />
+          <circle cx="315" cy="289" r="4" fill="#ffffff" />
+          <circle cx="499" cy="289" r="4" fill="#ffffff" />
+        </g>
+
+        <path d="M388,335 L364,422 Q400,400 436,422 L412,335 Z" fill="#090303" />
+        <ellipse cx="380" cy="410" rx="14" ry="22" fill="#000000" transform="rotate(14 380 410)" />
+        <ellipse cx="420" cy="410" rx="14" ry="22" fill="#000000" transform="rotate(-14 420 410)" />
+
+        <g filter="url(#grunge)">
+          <path d="M275,495 C325,445 475,445 525,495 C555,555 525,705 400,722 C275,705 245,555 275,495 Z" fill="#050000" stroke="#360202" stroke-width="10" />
+          <polygon points="292,492 310,552 326,484" fill="#cfc3b4" />
+          <polygon points="326,482 344,548 360,476" fill="#bfb09f" />
+          <polygon points="360,476 378,546 396,474" fill="#d8cbbd" />
+          <polygon points="396,474 414,548 432,476" fill="#cfc3b4" />
+          <polygon points="432,476 450,550 468,482" fill="#bfb09f" />
+          <polygon points="468,482 486,554 508,492" fill="#cfc3b4" />
+          <polygon points="300,668 318,608 334,682" fill="#bcae9d" />
+          <polygon points="338,684 355,612 372,692" fill="#cfc3b4" />
+          <polygon points="376,694 396,610 416,696" fill="#d8cbbd" />
+          <polygon points="420,694 438,612 456,686" fill="#bfb09f" />
+          <polygon points="460,684 478,608 498,668" fill="#cfc3b4" />
+          <path d="M272,520 Q262,625 278,735" stroke="#7d0000" stroke-width="11" stroke-linecap="round" fill="none" />
+          <path d="M528,520 Q538,630 520,745" stroke="#7d0000" stroke-width="11" stroke-linecap="round" fill="none" />
+          <path d="M290,340 Q278,420 286,475" stroke="#520000" stroke-width="7" stroke-linecap="round" fill="none" />
+          <path d="M510,340 Q522,425 512,482" stroke="#520000" stroke-width="7" stroke-linecap="round" fill="none" />
+        </g>
+      </svg>
+    </div>
+
+    <div id="scare-text">ВИКА Ш</div>
+    <canvas id="noise-canvas"></canvas>
+  </div>
+
+  <script>
+    (function () {
+      const bait = document.getElementById("bait");
+      const scare = document.getElementById("scare");
+      const canvas = document.getElementById("noise-canvas");
+      const ctx = canvas.getContext("2d");
+
+      let triggered = false;
+      let audioCtx = null;
+      let screamAudioEl = null;
+
+      // Предварительная генерация WAV-буфера с реалистичными человеческими криками (вокальные форманты + хрип + визг)
+      function buildScreamWavUrl() {
+        const sampleRate = 22050;
+        const durationSec = 2.8;
+        const length = Math.floor(sampleRate * durationSec);
+        const pcm = new Float32Array(length);
+
+        let phase1 = 0;
+        let phase2 = 0;
+        let phase3 = 0;
+        let f1LP = 0, f1BP = 0;
+        let f2LP = 0, f2BP = 0;
+        let f3LP = 0, f3BP = 0;
+
+        for (let i = 0; i < length; i++) {
+          const t = i / sampleRate;
+
+          // Огибающая серии криков: 3 истошных вопля на цикл
+          const cycle = (t * 1.15) % 1;
+          const screamEnv = Math.min(1, cycle * 16) * (0.65 + 0.35 * Math.sin(t * 27));
+
+          // Голосовые связки: высокий женский/истеричный крик + грудной хрип
+          const pitch1 = 620 + 260 * Math.sin(t * 9.5) + 95 * Math.sin(t * 47);
+          const pitch2 = 390 + 180 * Math.cos(t * 7.2) + 70 * Math.sin(t * 39);
+          const pitch3 = 1120 + 340 * Math.sin(t * 14.3);
+
+          phase1 = (phase1 + pitch1 / sampleRate) % 1;
+          phase2 = (phase2 + pitch2 / sampleRate) % 1;
+          phase3 = (phase3 + pitch3 / sampleRate) % 1;
+
+          // Пилообразный + импульсный глоттальный сигнал + дыхательный шум срывающегося голоса
+          const glottal1 = phase1 < 0.28 ? 1 : -0.45;
+          const glottal2 = 2 * phase2 - 1;
+          const glottal3 = 2 * phase3 - 1;
+          const breathNoise = (Math.random() * 2 - 1) * 0.9;
+
+          const source = (glottal1 * 0.55 + glottal2 * 0.45 + glottal3 * 0.35 + breathNoise * 0.65) * screamEnv;
+
+          // Три вокальные форманты открытого кричащего рта ("АААА!")
+          const f1Freq = 2 * Math.sin((Math.PI * (880 + 140 * Math.sin(t * 12))) / sampleRate);
+          f1BP += f1Freq * (source - f1LP - 0.18 * f1BP);
+          f1LP += f1Freq * f1BP;
+
+          const f2Freq = 2 * Math.sin((Math.PI * (1450 + 280 * Math.cos(t * 15))) / sampleRate);
+          f2BP += f2Freq * (source - f2LP - 0.14 * f2BP);
+          f2LP += f2Freq * f2BP;
+
+          const f3Freq = 2 * Math.sin((Math.PI * 2850) / sampleRate);
+          f3BP += f3Freq * (source - f3LP - 0.16 * f3BP);
+          f3LP += f3Freq * f3BP;
+
+          // Агрессивное насыщение для максимальной громкости без щелчков
+          const mixed = (f1BP * 1.6 + f2BP * 1.8 + f3BP * 1.4 + source * 0.45);
+          pcm[i] = Math.tanh(mixed * 2.8);
+        }
+
+        // Кодирование в стандартный 16-bit PCM WAV
+        const buffer = new ArrayBuffer(44 + length * 2);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, str) {
+          for (let j = 0; j < str.length; j++) {
+            view.setUint8(offset + j, str.charCodeAt(j));
+          }
+        }
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + length * 2, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, length * 2, true);
+
+        let offset = 44;
+        for (let i = 0; i < length; i++) {
+          const s = Math.max(-1, Math.min(1, pcm[i]));
+          view.setInt16(offset, s < 0 ? s * 32768 : s * 32767, true);
+          offset += 2;
+        }
+
+        const blob = new Blob([buffer], { type: "audio/wav" });
+        return URL.createObjectURL(blob);
+      }
+
+      // Готовим <audio> заранее, чтобы сработал без задержки в момент нажатия
+      screamAudioEl = new Audio();
+      screamAudioEl.src = buildScreamWavUrl();
+      screamAudioEl.loop = true;
+      screamAudioEl.volume = 1.0;
+      screamAudioEl.preload = "auto";
+      screamAudioEl.setAttribute("playsinline", "");
+
+      function resizeCanvas() {
+        canvas.width = Math.max(160, Math.floor(window.innerWidth / 3));
+        canvas.height = Math.max(120, Math.floor(window.innerHeight / 3));
+      }
+
+      function renderStatic() {
+        if (!triggered) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        const img = ctx.createImageData(w, h);
+        const data = img.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const v = Math.random() > 0.72 ? 255 : 0;
+          data[i] = v;
+          data[i + 1] = Math.random() > 0.85 ? 255 : 0;
+          data[i + 2] = 0;
+          data[i + 3] = v ? 140 : 0;
+        }
+        ctx.putImageData(img, 0, 0);
+        requestAnimationFrame(renderStatic);
+      }
+
+      function requestFullscreenSafe() {
+        const el = document.documentElement;
+        const fn =
+          el.requestFullscreen ||
+          el.webkitRequestFullscreen ||
+          el.mozRequestFullScreen ||
+          el.msRequestFullscreen;
+        if (typeof fn === "function") {
+          try {
+            const p = fn.call(el);
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } catch (_) {}
+        }
+      }
+
+      function makeDistortionCurve(amount) {
+        const samples = 44100;
+        const curve = new Float32Array(samples);
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+        }
+        return curve;
+      }
+
+      function startLiveVocalScreams() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+
+        const now = audioCtx.currentTime;
+
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(1.0, now);
+
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-32, now);
+        compressor.knee.setValueAtTime(0, now);
+        compressor.ratio.setValueAtTime(20, now);
+        compressor.attack.setValueAtTime(0.001, now);
+        compressor.release.setValueAtTime(0.05, now);
+
+        const shaper = audioCtx.createWaveShaper();
+        shaper.curve = makeDistortionCurve(320);
+        shaper.oversample = "4x";
+
+        shaper.connect(compressor);
+        compressor.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        // Формантный банк для имитации вопящего голоса поверх WAV-крика
+        const formantFreqs = [880, 1520, 2850];
+        const formantFilters = formantFreqs.map((f) => {
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.setValueAtTime(f, now);
+          bp.Q.setValueAtTime(4.2, now);
+          bp.connect(shaper);
+          return bp;
+        });
+
+        // Три нестройных голосовых осциллятора + вибрато/дрожь связок
+        [520, 740, 1080].forEach((baseFreq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(baseFreq, now);
+          g.gain.setValueAtTime(0.8, now);
+
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          lfo.type = "sine";
+          lfo.frequency.setValueAtTime(14 + idx * 5, now);
+          lfoGain.gain.setValueAtTime(baseFreq * 0.3, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+
+          osc.connect(g);
+          formantFilters.forEach((bp) => g.connect(bp));
+
+          osc.start(now);
+          lfo.start(now);
+        });
+
+        // Дыхательный/хрипящий шум срывающегося крика
+        const bufferSize = audioCtx.sampleRate * 2;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+        const whiteNoise = audioCtx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        whiteNoise.loop = true;
+
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(0.95, now);
+        whiteNoise.connect(noiseGain);
+        formantFilters.forEach((bp) => noiseGain.connect(bp));
+        whiteNoise.start(now);
+
+        setInterval(() => {
+          if (!audioCtx || audioCtx.state !== "running") return;
+          const t = audioCtx.currentTime;
+          formantFilters[0].frequency.setTargetAtTime(720 + Math.random() * 420, t, 0.03);
+          formantFilters[1].frequency.setTargetAtTime(1250 + Math.random() * 650, t, 0.03);
+        }, 110);
+      }
+
+      function triggerScare() {
+        if (screamAudioEl) {
+          screamAudioEl.play().catch(() => {});
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        requestFullscreenSafe();
+
+        if (triggered) return;
+        triggered = true;
+
+        document.title = "ВИКА Ш";
+        bait.style.display = "none";
+        scare.classList.add("active");
+        scare.setAttribute("aria-hidden", "false");
+
+        resizeCanvas();
+        renderStatic();
+        startLiveVocalScreams();
+
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate([400, 80, 400, 80, 600, 80, 600]);
+          } catch (_) {}
+        }
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+
+      ["pointerdown", "touchstart", "mousedown", "click", "keydown"].forEach((evt) => {
+        window.addEventListener(evt, triggerScare, { passive: true });
+      });
+    })();
+  </script>
+</body>
+</html>
